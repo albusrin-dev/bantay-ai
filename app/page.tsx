@@ -1,5 +1,5 @@
 "use client";
-import { hosted } from "./model";
+import { hosted, connected } from "./model";
 import { useState, useEffect, useMemo, useRef, useCallback } from "react";
 import {
   LayoutDashboard,
@@ -187,7 +187,14 @@ export default function App() {
       ].includes(name)
     )
       library().catch(fail);
-    set(hosted && ["Settings","AI analysis","Upload video","Export video"].includes(name) ? "Run locally" : name);
+    set(
+      hosted &&
+        ["Settings", "AI analysis", "Upload video", "Export video"].includes(
+          name,
+        )
+        ? "Connect your computer"
+        : name,
+    );
   }
   function openClaims(k = "All") {
     narrow(k);
@@ -303,7 +310,13 @@ export default function App() {
           <div className="system">
             <button onClick={() => show("Settings")}>
               <i className={ai ? "online" : ""} />
-              {d ? (hosted ? "Public demo" : ai ? "Codex signed in" : "Local mode") : "Connecting"}
+              {d
+                ? hosted
+                  ? "Public demo"
+                  : ai
+                    ? "Codex signed in"
+                    : "Local mode"
+                : "Connecting"}
             </button>
             <Icon title="Settings" onClick={() => show("Settings")}>
               <Settings />
@@ -444,6 +457,12 @@ export default function App() {
           </>
         ) : (
           <div className="waiting">
+            {connected && err && (
+              <p>
+                Start Connect BANTAY Web.cmd and allow local network access in
+                the tab it opens. <a href="/">Back to demo</a>
+              </p>
+            )}
             <button className="secondary" onClick={() => load("demo")}>
               <RefreshCw className={err ? "" : "animate-spin"} />
               {err ? "Reconnect to local server" : "Opening workspace"}
@@ -460,10 +479,33 @@ export default function App() {
       {dialog && d && (
         <Modal title={dialog} close={close} wide={dialog === "Then vs Now"}>
           {alert}
-          {dialog === "Run locally" && <div>
-            <p>Explore both fictional recordings and download their reports here. For private uploads, Codex analysis and video exports, run BANTAY AI on Windows.</p>
-            <a className="primary" href="https://github.com/albusrin-dev/bantay-ai#start-on-windows">Get the Windows setup guide</a>
-          </div>}
+          {dialog === "Connect your computer" && (
+            <div className="form">
+              <p>
+                Use your own videos on this site. The Windows companion handles
+                uploads, playback and exports on your PC.
+              </p>
+              <p>
+                Install FFmpeg and uv, then sign in to Codex with ChatGPT.
+                Download and extract the ZIP and run{" "}
+                <b>Connect BANTAY Web.cmd</b>. Allow local network access in the
+                new tab.
+              </p>
+              <p>
+                Enable Astra when uploading to send selected content to Codex
+                using your plan allowance. No API key required.
+              </p>
+              <a
+                className="primary"
+                href="https://github.com/albusrin-dev/bantay-ai/archive/refs/heads/main.zip"
+              >
+                Download Windows companion
+              </a>
+              <a href="https://github.com/albusrin-dev/bantay-ai#web-companion">
+                Setup and privacy guide
+              </a>
+            </div>
+          )}
           {dialog === "Upload video" && (
             <UploadForm files={files} setFiles={pick} ai={ai} done={load} />
           )}

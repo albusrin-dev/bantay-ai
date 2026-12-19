@@ -1,4 +1,5 @@
 import json
+import secrets
 import os
 import sqlite3
 import subprocess
@@ -27,8 +28,13 @@ DATA = Path(os.getenv("BANTAY_DATA", ROOT / "data")).resolve()
 DATA.mkdir(exist_ok=True, parents=True)
 app = FastAPI(title="BANTAY AI", docs_url=None, redoc_url=None)
 origins = ["http://127.0.0.1:3000", "http://localhost:3000"]
+pairing = os.environ.pop("BANTAY_PAIRING", "")
+secrets_view = os.environ.pop("BANTAY_VIEW", "") or secrets.token_hex(32)
+if pairing:
+    origins = ["https://bantay-ai-tau.vercel.app"]
 app.add_middleware(
     CORSMiddleware,
+    allow_private_network=bool(pairing),
     allow_origins=origins,
     allow_methods=["GET", "POST", "PUT", "HEAD"],
     allow_headers=["*"],
@@ -51,6 +57,21 @@ async def source(request: Request, call_next):
         "http://localhost:8741",
     ]:
         return JSONResponse({"detail": "Local requests only"}, 403)
+    if pairing and request.method != "OPTIONS":
+        key = request.headers.get("x-bantay-session", "")
+        path = request.url.path
+        if request.method in ("GET", "HEAD") and (
+            path.startswith("/api/media/") or path.endswith("/report")
+            or path.startswith("/api/exports/")
+        ):
+            signed = secrets.compare_digest(
+                request.query_params.get("view", "").encode(),
+                secrets_view.encode(),
+            )
+        else:
+            signed = False
+        if not signed and not secrets.compare_digest(key.encode(), pairing.encode()):
+            return JSONResponse({"detail": "Restart the web companion."}, 403)
     if request.method in ("POST", "PUT") and request.headers.get("x-bantay") != "1":
         return JSONResponse({"detail": "Missing local request header"}, 403)
     return await call_next(request)

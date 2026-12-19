@@ -75,3 +75,12 @@ The bundled [MediaPipe Face Landmarker model](https://storage.googleapis.com/med
 ## Public demo
 
 Vercel builds use the two fictional recordings with precomputed measurements and PDF reports. Uploads, video rendering and Codex access require the local Windows setup above. Set NEXT_PUBLIC_BANTAY_DEMO=1 to preview this mode locally.
+
+## Web companion
+
+1. On Windows, install [uv](https://docs.astral.sh/uv/getting-started/installation/) and [FFmpeg with ffprobe](https://ffmpeg.org/download.html) on PATH. For AI features, install [Codex](https://developers.openai.com/codex/cli/) and sign in with your own ChatGPT account.
+2. [Download the project](https://github.com/albusrin-dev/bantay-ai/archive/refs/heads/main.zip), extract it and run **Connect BANTAY Web.cmd**. Leave the terminal open. The first run downloads Python and dependencies.
+3. Use the new tab on https://bantay-ai-tau.vercel.app and grant local network access if prompted. Try current Chrome or Edge. If your browser blocks loopback access, use the local Windows dashboard instead.
+4. Select **Upload video**. Check the Astra box for transcription and claim review. Without that selection only local processing runs. Your own plan must support the requested model and have allowance remaining. No API key or alternate AI model is used.
+
+The launcher pairs the hosted dashboard with a loopback worker on port 8742. Only run it if you trust the deployed site with access to the web library and the ability to request Codex work. Keep pairing and media links private. The site sends files to your device and stores them under data/web. Selected content is sent to OpenAI for AI tasks. Your Codex login stays on your computer. Stop the worker with Ctrl+C to invalidate pairing. Closing the browser alone does not stop it. Each restart opens a new paired tab.

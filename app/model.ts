@@ -83,14 +83,37 @@ export type Recording = Summary & {
   };
   speech: { events: EventRow[]; wpm?: number };
 };
-export const hosted = process.env.NEXT_PUBLIC_BANTAY_DEMO === "1";
-export const api = hosted ? "/samples" :
-  typeof window !== "undefined"
-    ? "http://" + window.location.hostname + ":8741/api"
-    : "http://127.0.0.1:8741/api";
-export const media = (id: string) => hosted ? api + "/" + id + ".mp4" : api + "/media/" + id;
+const deployed = process.env.NEXT_PUBLIC_BANTAY_DEMO === "1";
+export const connected =
+  deployed &&
+  typeof window !== "undefined" &&
+  new URLSearchParams(window.location.search).has("connect");
+let session = "",
+  view = "";
+if (connected) {
+  const hash = window.location.hash.slice(1);
+  if (/^[a-f0-9]{64}\.[a-f0-9]{64}$/.test(hash)) {
+    sessionStorage.setItem("bantay-device", hash);
+    history.replaceState(null, "", location.pathname + location.search);
+  }
+  [session, view] = (sessionStorage.getItem("bantay-device") || ".").split(".");
+}
+export const downloadUrl = (url: string) =>
+  connected ? url + (url.includes("?") ? "&" : "?") + "view=" + view : url;
+export const hosted = deployed && !connected;
+export const api = connected
+  ? "http://127.0.0.1:8742/api"
+  : hosted
+    ? "/samples"
+    : typeof window !== "undefined"
+      ? "http://" + window.location.hostname + ":8741/api"
+      : "http://127.0.0.1:8741/api";
+export const media = (id: string) =>
+  hosted ? api + "/" + id + ".mp4" : downloadUrl(api + "/media/" + id);
 export const report = (id: string, track = 0) =>
-  hosted ? api + "/" + id + ".pdf" : api + "/case/" + id + "/report?track=" + track;
+  hosted
+    ? api + "/" + id + ".pdf"
+    : downloadUrl(api + "/case/" + id + "/report?track=" + track);
 export const disclaimer =
   "AI-assisted analysis. Behavioral observations cannot establish deception. Evidence assessments should be independently verified.";
 export const color: Record<string, string> = {
@@ -124,14 +147,18 @@ export async function request(path: string, body?: unknown, method = "POST") {
       throw Error("Run BANTAY AI locally to use this feature.");
     path = path.replace("/case/", "/") + ".json";
   }
+  const pairingHeaders: Record<string, string> = connected
+    ? { "X-Bantay-Session": session }
+    : {};
   const form = body instanceof FormData;
   const r = await fetch(
     api + path,
     body === undefined
-      ? { cache: "no-store" }
+      ? { cache: "no-store", headers: pairingHeaders }
       : {
           method,
           headers: {
+            ...pairingHeaders,
             "X-Bantay": "1",
             ...(!form ? { "Content-Type": "application/json" } : {}),
           },

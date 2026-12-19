@@ -13,6 +13,7 @@ import {
 } from "lucide-react";
 import {
   api,
+  downloadUrl,
   date,
   time,
   media,
@@ -419,7 +420,7 @@ export function Export({
           );
         count(p);
         if (p === 100) {
-          done(api + "/exports/" + id + "?download=true");
+          done(downloadUrl(api + "/exports/" + id + "?download=true"));
           break;
         }
         await new Promise((res) => setTimeout(res, 900));
